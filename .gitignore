@@ -1,0 +1,7 @@
+# generated speech (rebuilt automatically by server.py from Azure)
+audio/
+server.log
+# local backups and editor/tool settings
+*.backup-*
+.claude/
+.DS_Store
