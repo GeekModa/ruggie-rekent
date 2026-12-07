@@ -5,3 +5,5 @@ server.log
 *.backup-*
 .claude/
 .DS_Store
+# generated sport artwork (not used yet)
+img/

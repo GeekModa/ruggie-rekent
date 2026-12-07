@@ -265,6 +265,13 @@ h2{font-size:clamp(24px,4vw,38px);margin:6px 0;text-align:center}
 .tray .hint{color:#d8f2dd;font-size:22px;font-weight:700}
 .cent.ten{width:60px;height:60px;background:radial-gradient(circle at 35% 30%,#fff6b0,#f4b81e 58%,#b07605);color:#5e3b00;border:3px solid #9a6400;box-shadow:0 3px 0 #7a4f00}
 .cent.ten.xs{width:30px;height:30px}.cent.ten.xs b{font-size:12px}.cent.ten b{font-size:22px}.cent.ten.big{width:104px;height:104px}.cent.ten.big b{font-size:40px}.cent.ten.big small{font-size:14px}
+.cent.five{width:52px;height:52px;background:radial-gradient(circle at 35% 30%,#ffd9b0,#d98a4e 58%,#8c4a1a);color:#4a2208;border:3px solid #7a3d12;box-shadow:0 3px 0 #5e2d0c}.cent.five b{font-size:20px}.cent.five.xs{width:26px;height:26px}.cent.five.xs b{font-size:11px}
+/* juiste verhoudingen: 1 cent klein, 5 cent groter, 10 cent grootst */
+.coinbtn .cent.big{width:64px;height:64px}.coinbtn .cent.big b{font-size:26px}.coinbtn .cent.big small{font-size:10px}
+.coinbtn .cent.five.big{width:84px;height:84px}.coinbtn .cent.five.big b{font-size:34px}.coinbtn .cent.five.big small{font-size:12px}
+.coinbtn .cent.ten.big{width:106px;height:106px}.coinbtn .cent.ten.big b{font-size:40px}.coinbtn .cent.ten.big small{font-size:14px}
+.tray .cent.sm:not(.five):not(.ten){width:40px;height:40px}
+.coinbtn .tik{font-size:15px;padding:3px 8px;right:-16px;top:-12px}
 .cgroup{display:flex;gap:3px;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
 @media (max-width:600px){
   .stall{padding:22px 8px 0;min-height:0;gap:4px}
@@ -1570,11 +1577,14 @@ const SHOP=[
 ];
 function priceWord(p){ return p===0?'is gratis':(p===1?'kost 1 centje':'kost '+p+' centjes'); }
 const CENT=(cls='')=>`<span class="cent ${cls}"><b>1</b><small>cent</small></span>`;
+const CENT5=(cls='')=>`<span class="cent five ${cls}"><b>5</b><small>cent</small></span>`;   // middelste munt
 const CENT10=(cls='')=>`<span class="cent ten ${cls}"><b>10</b><small>cent</small></span>`;   // grote munt van 10
-function trayCoins(coins){ // grote munten eerst, dan de centjes in groepjes van 5
-  const tens=coins.filter(c=>c===10).length, ones=coins.length-tens;
+const greedy=n=>[...Array(Math.floor(n/10)).fill(10),...Array(Math.floor(n%10/5)).fill(5),...Array(n%5).fill(1)];   // zo weinig mogelijk munten
+function trayCoins(coins){ // grootste munten eerst, dan de centjes in groepjes van 5
+  const tens=coins.filter(c=>c===10).length, fives=coins.filter(c=>c===5).length, ones=coins.length-tens-fives;
   if(!coins.length) return trayHTML(0);
   let h=''; for(let i=0;i<tens;i++) h+=`<span class="cgroup">${CENT10('sm')}</span>`;
+  for(let i=0;i<fives;i++) h+=`<span class="cgroup">${CENT5('sm')}</span>`;
   return h+(ones?trayHTML(ones):'');
 }
 function trayHTML(n){ // centjes in groepjes van 5, zo tel je makkelijker
@@ -1603,7 +1613,7 @@ function shopMenu(){
 function shopQ(test){
   newAsker();
   const [a,b]=test?test.sum:nextSum(); const t=a+b;
-  const LIM=Math.min(30,8+t), tip=t>=10 && store.get('c10',0)<3;   // tijd groeit met het bedrag; tip over de grote munt
+  const LIM=Math.min(30,8+t), tip=t>=5 && store.get('c5',0)<3;   // tijd groeit met het bedrag; tip over de grote munt
   const [i1,i2]=shuffle(SHOP).slice(0,2);
   let paid=0, coins=[];
   $('#stage').innerHTML=`
@@ -1616,13 +1626,13 @@ function shopQ(test){
         <div class="keeper">${PLUSH}<div class="bubble" id="bubble">Wat mag het zijn?</div></div>
         <div class="goods">
           ${[[i1,a],[i2,b]].map(([it,p],k)=>`${k?'<div class="gplus">+</div>':''}<div class="good"><div class="tag"><span class="tagnum">${p===0?'gratis':p}</span>${p?'<span class="tagword">'+(p===1?'centje':'centjes')+'</span>':''}</div>
-            <div class="ge">${it[0]}</div><div class="gn">${it[1]}</div><div class="gcoins">${repeat(CENT10('xs'),Math.floor(p/10))}${repeat(CENT('xs'),p%10)}</div></div>`).join('')}
+            <div class="ge">${it[0]}</div><div class="gn">${it[1]}</div><div class="gcoins">${repeat(CENT10('xs'),Math.floor(p/10))}${repeat(CENT5('xs'),Math.floor(p%10/5))}${repeat(CENT('xs'),p%5)}</div></div>`).join('')}
         </div>
       </div>
       <div class="plank"></div>
     </div>
     <div class="payrow">
-      <div style="display:flex;gap:26px;align-items:center"><button class="coinbtn" id="coin" aria-label="centje">${CENT('big')}<span class="tik">Tik!</span></button><button class="coinbtn${tip?' treatgo':''}" id="coin10" aria-label="tien centjes" style="border-radius:50%">${CENT10('big')}<span class="tik">10!</span></button></div>
+      <div style="display:flex;gap:26px;align-items:center"><button class="coinbtn" id="coin" aria-label="centje">${CENT('big')}<span class="tik">Tik!</span></button><button class="coinbtn${tip?' treatgo':''}" id="coin5" aria-label="vijf centjes" style="border-radius:50%">${CENT5('big')}<span class="tik">5!</span></button><button class="coinbtn${tip&&t>=10?' treatgo':''}" id="coin10" aria-label="tien centjes" style="border-radius:50%">${CENT10('big')}<span class="tik">10!</span></button></div>
       <div class="paybox">
         <div class="counter" id="paidTxt"><b>0</b> centjes betaald</div>
         <div class="tray" id="tray">${trayHTML(0)}</div>
@@ -1647,18 +1657,19 @@ function shopQ(test){
   const stopTimer=()=>{ clearTimeout(timer); const tm=$('#timer'); if(tm){ const w=getComputedStyle(tm.firstElementChild).width; tm.classList.remove('run'); tm.firstElementChild.style.width=w; } };
   const timeUp=()=>{
     if(locked) return; locked=true; answerSink=null;
-    paid=t; coins=[...Array(Math.floor(t/10)).fill(10),...Array(t%10).fill(1)]; draw(); SFX.wrong(); bubble(`Het was ${t}!`);
+    paid=t; coins=greedy(t); draw(); SFX.wrong(); bubble(`Het was ${t}!`);
     say([H.timeUp,H.X(a,b)],null,null,450);
     test.done(false,false);
   };
   const fly=(sel='#coin')=>{ // een munt vliegt van de knop naar het bakje
     const from=$(sel+' .cent').getBoundingClientRect(), to=$('#tray').getBoundingClientRect();
-    const c=document.createElement('div'); c.innerHTML=(sel==='#coin10'?CENT10:CENT)('big flying'); const el=c.firstElementChild;
+    const c=document.createElement('div'); c.innerHTML=(sel==='#coin10'?CENT10:sel==='#coin5'?CENT5:CENT)('big flying'); const el=c.firstElementChild;
     el.style.left=from.left+'px'; el.style.top=from.top+'px'; document.body.appendChild(el);
     const dx=to.left+to.width/2-from.left-from.width/2, dy=to.top+to.height/2-from.top-from.height/2;
     el.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy*0.5-90}px) scale(.75) rotate(200deg)`},{transform:`translate(${dx}px,${dy}px) scale(.35) rotate(360deg)`}],{duration:420,easing:'ease-in'}).onfinish=()=>el.remove();
   };
   const bubble=t=>{ const b=$('#bubble'); if(b){ b.textContent=t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } };
+  $('#coin5').onclick=()=>{ if(locked||paid+5>40) return; paid+=5; coins.push(5); fly('#coin5'); setTimeout(draw,380); SFX.coin(); if(!test) say(String(paid)); };
   $('#coin10').onclick=()=>{ if(locked||paid+10>40) return; paid+=10; coins.push(10); fly('#coin10'); setTimeout(draw,380); SFX.coin(); if(!test) say(String(paid)); };
   $('#coin').onclick=()=>{ if(locked||paid>=40) return; paid++; coins.push(1); fly(); setTimeout(draw,380); SFX.coin(); if(!test) say(String(paid)); };
   $('#undo').onclick=()=>{ if(locked||!coins.length) return; paid-=coins.pop(); draw(); if(!test) say(String(paid)); };
@@ -1668,7 +1679,7 @@ function shopQ(test){
       locked=true; stopTimer(); answerSink=null;
       const ok=paid===t;
       if(ok){ burst('🪙'); bubble('Dank je wel! 💚'); SFX.right(); say([[fill(praise()),partner()], H.X(a,b), 'Dank je wel!'], null, null, 450); }
-      else { SFX.wrong(); bubble(`Het was ${t}!`); paid=t; coins=[...Array(Math.floor(t/10)).fill(10),...Array(t%10).fill(1)]; draw(); say([notRight(), H.X(a,b)], null, null, 500); }
+      else { SFX.wrong(); bubble(`Het was ${t}!`); paid=t; coins=greedy(t); draw(); say([notRight(), H.X(a,b)], null, null, 500); }
       test.done(ok, ok && t0 && Date.now()-t0>5000+700*t);
       return;
     }
@@ -1685,10 +1696,10 @@ function shopQ(test){
       bubble('Te veel!'); say(`Oei, dat is te veel! Geef een paar centjes terug.`);
     }
   };
-  answerSink=n=>{ if(locked) return; paid=Math.min(40,n); coins=[...Array(Math.floor(paid/10)).fill(10),...Array(paid%10).fill(1)]; draw(); $('#pay').click(); };
+  answerSink=n=>{ if(locked) return; paid=Math.min(40,n); coins=greedy(paid); draw(); $('#pay').click(); };
   $('#rep').onclick=()=>say(spoken,null,startTimer);
-  if(tip){ store.set('c10',store.get('c10',0)+1); bubble('Grote munt = 10!'); }
-  say(tip?[spoken,'Tip: een grote munt is 10 centjes!']:spoken,null,startTimer);
+  if(tip){ store.set('c5',store.get('c5',0)+1); bubble('5 en 10 centjes!'); }
+  say(tip?[spoken,'Tip: de middelste munt is 5 centjes, de grote munt is 10 centjes!']:spoken,null,startTimer);
 }
 function shopTest(){
   const TOTAL=5, qs=roundSums(TOTAL), results=[];
